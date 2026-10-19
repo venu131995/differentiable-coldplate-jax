@@ -1,0 +1,107 @@
+{
+ "device": "cpu:0",
+ "jax": "0.10.2",
+ "grid": [
+  120,
+  60
+ ],
+ "rows": [
+  {
+   "mode": "direct",
+   "dtype": "float64",
+   "batch": 1,
+   "seconds": 0.11267014034092426,
+   "designs_per_s": 8.87546600167656,
+   "ms_per_design": 112.67014034092426
+  },
+  {
+   "mode": "direct",
+   "dtype": "float64",
+   "batch": 4,
+   "seconds": 0.6160247251391411,
+   "designs_per_s": 6.493245866221559,
+   "ms_per_design": 154.00618128478527
+  },
+  {
+   "mode": "direct",
+   "dtype": "float64",
+   "batch": 16,
+   "seconds": 2.6761982925236225,
+   "designs_per_s": 5.9786302250840295,
+   "ms_per_design": 167.2623932827264
+  },
+  {
+   "mode": "direct",
+   "dtype": "float64",
+   "batch": 64,
+   "seconds": 7.571317084133625,
+   "designs_per_s": 8.45295465621401,
+   "ms_per_design": 118.30182943958789
+  },
+  {
+   "mode": "direct",
+   "dtype": "float32",
+   "batch": 1,
+   "seconds": 0.08285114914178848,
+   "designs_per_s": 12.069838624551071,
+   "ms_per_design": 82.85114914178848
+  },
+  {
+   "mode": "direct",
+   "dtype": "float32",
+   "batch": 4,
+   "seconds": 0.4020241089165211,
+   "designs_per_s": 9.949652051416116,
+   "ms_per_design": 100.50602722913027
+  },
+  {
+   "mode": "direct",
+   "dtype": "float32",
+   "batch": 16,
+   "seconds": 1.4090407248586416,
+   "designs_per_s": 11.355243122305893,
+   "ms_per_design": 88.0650453036651
+  },
+  {
+   "mode": "direct",
+   "dtype": "float32",
+   "batch": 64,
+   "seconds": 3.6731600128114223,
+   "designs_per_s": 17.423689623315553,
+   "ms_per_design": 57.393125200178474
+  },
+  {
+   "mode": "refined",
+   "dtype": "float64",
+   "batch": 1,
+   "seconds": 0.14535486698150635,
+   "designs_per_s": 6.8797145961905155,
+   "ms_per_design": 145.35486698150635
+  },
+  {
+   "mode": "refined",
+   "dtype": "float64",
+   "batch": 4,
+   "seconds": 1.0630816407501698,
+   "designs_per_s": 3.7626461098296993,
+   "ms_per_design": 265.77041018754244
+  },
+  {
+   "mode": "refined",
+   "dtype": "float64",
+   "batch": 16,
+   "seconds": 2.2142027243971825,
+   "designs_per_s": 7.226077279963607,
+   "ms_per_design": 138.3876702748239
+  },
+  {
+   "mode": "refined",
+   "dtype": "float64",
+   "batch": 64,
+   "seconds": 8.520015764981508,
+   "designs_per_s": 7.511723189885307,
+   "ms_per_design": 133.12524632783607
+  }
+ ],
+ "scipy_reference_ms_per_design": 101.95367969572544
+}

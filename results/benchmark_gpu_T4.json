@@ -1,0 +1,126 @@
+{
+ "device": "cuda:0",
+ "jax": "0.10.2",
+ "grid": [
+  120,
+  60
+ ],
+ "rows": [
+  {
+   "mode": "direct",
+   "dtype": "float64",
+   "batch": 1,
+   "seconds": 0.2523949043825269,
+   "designs_per_s": 3.962045123083829,
+   "ms_per_design": 252.39490438252687
+  },
+  {
+   "mode": "direct",
+   "dtype": "float64",
+   "batch": 4,
+   "seconds": 0.4851726805791259,
+   "designs_per_s": 8.244487293112638,
+   "ms_per_design": 121.29317014478147
+  },
+  {
+   "mode": "direct",
+   "dtype": "float64",
+   "batch": 16,
+   "seconds": 0.5602865247055888,
+   "designs_per_s": 28.556817439804476,
+   "ms_per_design": 35.0179077940993
+  },
+  {
+   "mode": "direct",
+   "dtype": "float64",
+   "batch": 64,
+   "seconds": 1.4640161721035838,
+   "designs_per_s": 43.71536409194242,
+   "ms_per_design": 22.875252689118497
+  },
+  {
+   "mode": "direct",
+   "dtype": "float64",
+   "batch": 256,
+   "error": "RESOURCE_EXHAUSTED: Out of memory while trying to allocate 10.26GiB. [executable_name='jit__lambda'] [tf-allocator-allocation-error='']"
+  },
+  {
+   "mode": "direct",
+   "dtype": "float32",
+   "batch": 1,
+   "seconds": 0.12572482228279114,
+   "designs_per_s": 7.953878811224036,
+   "ms_per_design": 125.72482228279114
+  },
+  {
+   "mode": "direct",
+   "dtype": "float32",
+   "batch": 4,
+   "seconds": 0.17106079682707787,
+   "designs_per_s": 23.383499166343324,
+   "ms_per_design": 42.765199206769466
+  },
+  {
+   "mode": "direct",
+   "dtype": "float32",
+   "batch": 16,
+   "seconds": 0.19507293682545424,
+   "designs_per_s": 82.02060347467034,
+   "ms_per_design": 12.19205855159089
+  },
+  {
+   "mode": "direct",
+   "dtype": "float32",
+   "batch": 64,
+   "seconds": 0.4063666630536318,
+   "designs_per_s": 157.4932341129404,
+   "ms_per_design": 6.349479110212997
+  },
+  {
+   "mode": "direct",
+   "dtype": "float32",
+   "batch": 256,
+   "error": "RESOURCE_EXHAUSTED: Out of memory while trying to allocate 5.10GiB. [tf-allocator-allocation-error=''] [executable_name='jit__lambda']"
+  },
+  {
+   "mode": "refined",
+   "dtype": "float64",
+   "batch": 1,
+   "seconds": 0.5236762519925833,
+   "designs_per_s": 1.909576758913564,
+   "ms_per_design": 523.6762519925833
+  },
+  {
+   "mode": "refined",
+   "dtype": "float64",
+   "batch": 4,
+   "seconds": 0.6376834018155932,
+   "designs_per_s": 6.272705214862609,
+   "ms_per_design": 159.4208504538983
+  },
+  {
+   "mode": "refined",
+   "dtype": "float64",
+   "batch": 16,
+   "seconds": 0.6883207997307181,
+   "designs_per_s": 23.244975317118776,
+   "ms_per_design": 43.02004998316988
+  },
+  {
+   "mode": "refined",
+   "dtype": "float64",
+   "batch": 64,
+   "seconds": 1.2072581555694342,
+   "designs_per_s": 53.01268805246775,
+   "ms_per_design": 18.86340868077241
+  },
+  {
+   "mode": "refined",
+   "dtype": "float64",
+   "batch": 256,
+   "seconds": 3.764518945477903,
+   "designs_per_s": 68.00337671497653,
+   "ms_per_design": 14.705152130773058
+  }
+ ]
+}
