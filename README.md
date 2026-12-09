@@ -18,7 +18,7 @@ ground truth.
 | Is `jax.grad` the true gradient? | On the random and the optimised design it matches the hand-derived discrete adjoint to **1.5e-12** and 1.2e-13, and central finite differences to 5.9e-4 and 4.6e-6 (worst cell, relative to that cell's own gradient). On **straight channels** the two gradients differ, for the reason below. |
 | Along a full optimisation (120 MMA iterations x 3 robust designs = 360 gradients)? | **357 of 360** agree to 1.5e-11 or better (median 5.5e-12). The other 3 differ by up to **4.6 %**, explained below. |
 | Do the balances hold? | Mass (global and every cell), Darcy power balance (momentum) and energy (global and every cell) close to **1e-12 or better**. |
-| float32 on the GPU? | Plain float32 gives 7e-6 to 5e-5 relative error. float32 solves with **float64-residual refinement** reach a 1e-15 residual (1e-13 error) in **2 steps**, also at a 1e8 permeability contrast. |
+| float32 on the GPU? | Plain float32 gives 7e-6 to 5e-5 relative error. float32 solves with **float64-residual refinement** reach float64 accuracy in **2-3 steps**, also at a 1e8 permeability contrast: a 1e-15 residual (1e-13 error) in 2 steps on the machine that wrote `results/verify.json`; on an Apple-silicon CPU float32 round-off is larger, the residual after 2 steps is 3e-13 to 8e-13 and the RAMP q = 256 cases need a third step. |
 | Speed (value + gradient per design) | SciPy reference: 102 ms. JAX on 3 CPU cores: 57-170 ms. **T4 GPU, batched: 6.3 ms in float32 (16x), 14.7 ms with refinement to float64 accuracy (7x).** The T4 was shared with another job at 100 % load during the runs. |
 | Memory | Differentiating straight through the solver ran out of the GPU's memory at a batch of 256; the implicit adjoint (`custom_linear_solve`) runs 256 designs, **4x** the largest batch of the other path. |
 | What does not work well? | A single design is **slower on the GPU** (125-520 ms) than on a CPU: the elimination sweeps 120 columns one after another, so the GPU only pays off with batches. |
@@ -84,7 +84,7 @@ blocks, a matrix-free `apply` (used for float64 residuals) and the exact transpo
 | Refined path vs direct path (value, gradient) | 7e-12, < 1e-9 |
 | Mass, momentum (power), energy balances | 1e-12 or better, global and per cell |
 | `vmap` batch vs loop | 1e-14 |
-| float32 + refinement, kappa_min 1e-4 to 1e-8, RAMP q 8 and 256 | 2 refinement steps, residual 1e-15 in every case |
+| float32 + refinement, kappa_min 1e-4 to 1e-8, RAMP q 8 and 256 | 2 refinement steps, residual 1e-15 in every case (in `results/verify.json`; 2-3 steps and <= 1e-12 on an Apple-silicon CPU) |
 
 `pytest tests` (8 tests, on a 24 x 12 grid) and `python scripts/verify.py` (full grid) reproduce these.
 Results: `results/verify.json`, `results/benchmark_gpu_T4.json`, `results/benchmark_cpu_3cores.json`.
