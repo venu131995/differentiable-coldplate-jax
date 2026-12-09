@@ -17,9 +17,9 @@ ground truth.
 | Does the JAX port reproduce the original? | Pressure to **1e-13**, temperature to **2.4e-13** (max relative difference), on a random grey design, 8 straight channels and an optimised design. |
 | Is `jax.grad` the true gradient? | On the random and the optimised design it matches the hand-derived discrete adjoint to **1.5e-12** and 1.2e-13, and central finite differences to 5.9e-4 and 4.6e-6 (worst cell, relative to that cell's own gradient). On **straight channels** the two gradients differ, for the reason below. |
 | Along a full optimisation (120 MMA iterations x 3 robust designs = 360 gradients)? | **357 of 360** agree to 1.5e-11 or better (median 5.5e-12). The other 3 differ by up to **4.6 %**, explained below. |
-| Do the balances hold? | Mass (global and every cell), Darcy power balance (momentum) and energy (global and every cell) close to **1e-12 or better**. |
+| Do the balances hold? | Mass (global and every cell), Darcy power balance (momentum) and energy (global and every cell) close to **2e-12 or better** (worst: 1.6e-12, per-cell energy). |
 | float32 on the GPU? | Plain float32 gives 7e-6 to 5e-5 relative error. float32 solves with **float64-residual refinement** reach float64 accuracy in **2-3 steps**, also at a 1e8 permeability contrast: a 1e-15 residual (1e-13 error) in 2 steps on the machine that wrote `results/verify.json`; on an Apple-silicon CPU float32 round-off is larger, the residual after 2 steps is 3e-13 to 8e-13 and the RAMP q = 256 cases need a third step. |
-| Speed (value + gradient per design) | SciPy reference: 102 ms. JAX on 3 CPU cores: 57-170 ms. **T4 GPU, batched: 6.3 ms in float32 (16x), 14.7 ms with refinement to float64 accuracy (7x).** The T4 was shared with another job at 100 % load during the runs. |
+| Speed (value + gradient per design) | SciPy reference: 102 ms. JAX on 3 CPU cores: 57-167 ms (direct path), 133-266 ms (refined path), depending on batch size and precision. **T4 GPU, batched: 6.3 ms in float32 (16x), 14.7 ms with refinement to float64 accuracy (7x).** The T4 was shared with another job at 100 % load during the runs. |
 | Memory | Differentiating straight through the solver ran out of the GPU's memory at a batch of 256; the implicit adjoint (`custom_linear_solve`) runs 256 designs, **4x** the largest batch of the other path. |
 | What does not work well? | A single design is **slower on the GPU** (125-520 ms) than on a CPU: the elimination sweeps 120 columns one after another, so the GPU only pays off with batches. |
 
@@ -28,8 +28,10 @@ ground truth.
 The three disagreeing gradients are the first three calls of the optimisation: the uniform starting design,
 projected three times by the robust (eroded / blueprint / dilated) formulation. In a uniform field the pressure
 does not vary across the channel, so **720-1457 interior faces carry exactly zero flux**. The 8-straight-channel
-reference design has the same property (693 faces with zero transverse flux), and there the gradients differ by
-up to 93 % of the largest entry. First-order upwinding
+reference design has the same property, and there the gradients differ by up to 93 % of the largest entry
+(`results/verify.json`). Which faces come out at exactly zero flux depends on floating-point round-off: the
+straight-channel check saved in `results/gradient_diagnosis.json` (run on an Apple-silicon CPU) finds 668 such
+transverse faces and a 98 % difference. First-order upwinding
 picks the upstream cell's temperature, and at zero flux the choice of upstream cell switches: the discrete model
 has a kink there and is not differentiable.
 
@@ -46,7 +48,18 @@ removes it. Details: `results/gradient_diagnosis.json`, `scripts/diagnose_gradie
 
 Because of this kink, and because MMA amplifies differences of 1e-12, an optimisation driven only by `jax.grad`
 follows its own path after the first iteration. It reaches a slightly better final objective (0.0454 vs 0.0463
-for the hand-adjoint run) at the same 35 % coolant fraction.
+for the hand-adjoint run) at the same 35 % coolant fraction. Since the paths split on differences of order 1e-12,
+which run ends lower depends on the machine and library build; it shows that the two gradients drive the optimiser
+equally well, not that one is better.
+
+![Optimised design and its temperature field](figures/design_and_temperature.png)
+
+*Optimised design (35 % coolant) and its temperature field computed by the JAX solver.*
+
+![Objective along the two optimisation runs](figures/topopt_equivalence.png)
+
+*Objective per MMA iteration for the run driven by the hand-derived adjoint and the run driven by `jax.grad`; the
+dotted line marks where the two runs separate.*
 
 ## How it works
 
@@ -73,17 +86,21 @@ blocks, a matrix-free `apply` (used for float64 residuals) and the exact transpo
 
 ## Verification
 
+Measured values are from `results/verify.json` (120 x 60 grid). Entries marked "test" are the tolerances
+asserted by `pytest tests` on a 24 x 12 grid (the tests pass, so the error is below that bound).
+
 | Check | Result |
 |---|---|
-| Stencil `apply` vs the reference sparse matrix | 1e-13 |
-| Transposed stencil: y.(A x) = x.(A^T y) | 1e-12 (relative) |
-| Block-Thomas on the non-symmetric heat matrix | residual 1e-11 |
+| Stencil `apply` vs the reference sparse matrix | < 1e-13 (test) |
+| Transposed stencil: y.(A x) = x.(A^T y) | < 1e-12 relative (test) |
+| Block-Thomas on the non-symmetric heat matrix | residual < 1e-11 (test) |
 | Solution vs SciPy (3 designs) | 1e-13 (p), 2.4e-13 (T) |
 | `jax.grad` vs hand adjoint (random, optimised design) | 1.5e-12, 1.2e-13 |
+| Refined-path gradient vs hand adjoint (random, optimised design) | 2.6e-13, 6.8e-13 |
 | `jax.grad` vs central finite differences (6 random cells) | 5.9e-4 (random design), 4.6e-6 (optimised); straight channels: kink, see above |
-| Refined path vs direct path (value, gradient) | 7e-12, < 1e-9 |
-| Mass, momentum (power), energy balances | 1e-12 or better, global and per cell |
-| `vmap` batch vs loop | 1e-14 |
+| Refined path vs direct path (value, gradient) | < 1e-10, < 1e-9 relative (test) |
+| Mass, momentum (power), energy balances | 1.6e-12 or better, global and per cell (worst: per-cell energy, random design) |
+| `vmap` batch vs loop | < 1e-14 (test) |
 | float32 + refinement, kappa_min 1e-4 to 1e-8, RAMP q 8 and 256 | 2 refinement steps, residual 1e-15 in every case (in `results/verify.json`; 2-3 steps and <= 1e-12 on an Apple-silicon CPU) |
 
 `pytest tests` (8 tests, on a 24 x 12 grid) and `python scripts/verify.py` (full grid) reproduce these.
@@ -102,5 +119,6 @@ Results: `results/verify.json`, `results/benchmark_gpu_T4.json`, `results/benchm
     pip install -r requirements.txt     # jax (CPU or CUDA build), numpy, scipy, matplotlib, pytest
     python scripts/verify.py            # correctness, mixed precision, optimisation comparison (about 7 min, CPU)
     python scripts/diagnose_gradient.py # the 4.6 % gap, call by call
+    python scripts/diagnose_gradient.py --straight   # adds the straight-channel check to the same file
     python scripts/benchmark.py gpu_T4  # throughput on the current device
     pytest tests

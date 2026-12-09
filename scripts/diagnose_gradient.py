@@ -1,5 +1,9 @@
 """Find the design in the optimisation trajectory where jax.grad and the hand adjoint disagree most, and
-arbitrate with central finite differences at the cells where they differ."""
+arbitrate with central finite differences at the cells where they differ.
+
+    python scripts/diagnose_gradient.py [iters]    -> results/gradient_diagnosis.json
+    python scripts/diagnose_gradient.py --straight -> adds the 8-straight-channel check (key "straight_8_channels")
+"""
 import json
 import sys
 from dataclasses import replace
@@ -40,6 +44,42 @@ def both(s, g_, P_):
     count[0] += 1
     return J, dJ
 
+
+
+
+def straight_channel_check():
+    """Same comparison on the 8-straight-channel reference design (no optimisation run)."""
+    g = R.Grid(RP.nx, RP.ny)
+    rho = RT.straight_channels(RP, 8, 0.35)
+    s = R.solve(rho, g, RP)
+    _, dJ = R.gradient(s, g, RP)
+    _, dJj = jax.jit(jax.value_and_grad(lambda r: S.objective(r, P)))(jnp.asarray(rho.reshape(RP.ny, RP.nx)))
+    dJj = np.asarray(dJj).ravel()
+    vertical = (g.b - g.a) != 1          # faces between rows, i.e. across the channel direction
+    cells = np.argsort(-np.abs(dJj - dJ))[:4]
+
+    def J_of(r):
+        return R.objective(R.solve(r, g, RP), RP)[0]
+
+    rows = []
+    for c in cells:
+        for h in (1e-5, 1e-6, 1e-7):
+            e = np.zeros(g.n); e[c] = h
+            rows.append(dict(cell=int(c), h=h, fd=(J_of(rho + e) - J_of(rho - e)) / (2 * h), hand=float(dJ[c]),
+                             jax=float(dJj[c]), rho=float(rho[c])))
+    return dict(rel_diff=float(np.abs(dJj - dJ).max() / np.abs(dJ).max()),
+                interior_faces_with_exactly_zero_flux=int(np.sum(s.F == 0.0)),
+                transverse_faces_with_exactly_zero_flux=int(np.sum((s.F == 0.0) & vertical)),
+                fd_checks=rows)
+
+
+if "--straight" in sys.argv:
+    path = ROOT / "results" / "gradient_diagnosis.json"
+    out = json.loads(path.read_text())
+    out["straight_8_channels"] = straight_channel_check()
+    print(json.dumps(out["straight_8_channels"], indent=1))
+    path.write_text(json.dumps(out, indent=1))
+    sys.exit(0)
 
 RT.gradient = both
 RT.optimise(RP, 0.35, iters=int(sys.argv[1]) if len(sys.argv) > 1 else 120)
